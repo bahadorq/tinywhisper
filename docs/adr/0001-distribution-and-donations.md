@@ -20,3 +20,7 @@ TinyWhisper is published as a free, MIT-licensed macOS dictation app on GitHub (
 - Users must supply their own matching network (`BEP-20` vs `TRC-20`); UI cards must display explicit network warnings and QR codes.
 - GitHub Pages exposes `docs/` publicly, so no personal data, local paths, or `HANDOFF.md` may live inside `docs/`.
 - Future v1.1 rebuilds will bundle the new in-app Support link alongside any feature additions (e.g., optional local LLM cleanup).
+
+## Amendment (2026-12-31)
+- Added **Solana (`SOL / SPL`)** as a third self-custodial, zero-KYC network alongside **BEP-20 (`0x...`)** and **TRC-20 (`T...`)**.
+- Replaced initial placeholders in `docs/app.js` with dedicated live public wallet addresses for all three networks.

@@ -2,7 +2,7 @@
 
 **A free, open-source, 100% offline macOS menu bar dictation app powered by [TinyASR](https://github.com/dkaraush/tinyasr) — with automatic English & Persian (Farsi) language detection and Superwhisper-style tap-or-hold voice typing.**
 
-**Website:** [bahadorq.github.io/tinywhisper](https://bahadorq.github.io/tinywhisper/) · **Support:** [Crypto tips (BEP-20 / TRC-20)](https://bahadorq.github.io/tinywhisper/#support) · **AI Summary:** [llms.txt](llms.txt)
+**Website:** [bahadorq.github.io/tinywhisper](https://bahadorq.github.io/tinywhisper/) · **Support:** [Crypto tips (BEP-20 / TRC-20 / Solana)](https://bahadorq.github.io/tinywhisper/#support) · **AI Summary:** [llms.txt](llms.txt)
 
 TinyWhisper runs entirely on your Mac using WebAssembly (`tinyasr-relaxed.wasm`) and quantized INT4 Zipformer models (~72 MB total download, ~390 ms warm boot, zero cloud calls, zero API keys). Just press **Right Option (`⌥`)**, speak in **English or Persian**, and it streams live text and pastes directly into whatever app you are focused in — with punctuation, capitalization, and Persian ZWNJ (نیم‌فاصله) built in.
 
@@ -156,8 +156,9 @@ TinyWhisper is free and MIT-licensed. If it saves you time, voluntary, zero-KYC,
 | --- | --- | --- |
 | **BNB Smart Chain (`BEP-20`, `0x...`)** | BNB, USDT, USDC | Send only on **BEP-20** (not ERC-20 or TRC-20). Token transfers require a small amount of **BNB** for gas. |
 | **TRON (`TRC-20`, `T...`)** | TRX, USDT, USDC | Send only on **TRC-20** (not BEP-20 or ERC-20). USDT transfers require **TRX** or Energy for fees. |
+| **Solana (`SOL / SPL`)** | SOL, USDT, USDC (SPL) | Send only on **Solana** (not BEP-20, TRC-20, or ERC-20). SPL transfers require a tiny amount of **SOL** for fees. |
 
-Direct self-custodial wallets — no Memo/Tag required. Dedicated wallet addresses are pending on the [`#support`](https://bahadorq.github.io/tinywhisper/#support) page. Always double-check the first 6 and last 6 characters after pasting into your wallet.
+Direct self-custodial wallets — no Memo/Tag required. Live wallet addresses and QR codes are active on the [`#support`](https://bahadorq.github.io/tinywhisper/#support) page. Always double-check the first 6 and last 6 characters after pasting into your wallet.
 
 ---
 

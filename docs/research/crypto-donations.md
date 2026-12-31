@@ -28,6 +28,7 @@ For a free, open-source macOS app hosted on GitHub Pages, the highest-trust, low
 | **6. Hosted crypto gateways** (NOWPayments, Cryptomus) | **Yes** (business/ID verification) | ~0.4%–1% + custody/withdrawal risk | **Low** — custodial intermediary, can freeze funds or block regions | Hosted checkout iframe/redirect | Yes | **Reject** (violates ADR 0001) |
 | **7. Self-hosted processors** (BTCPay Server, SHKeeper) | None | 0% (plus VPS cost ~$5–20/mo) | High (self-hosted) | Requires VPS, Docker/backend, ongoing ops | Yes | **Reject for v1** (overkill for voluntary tips) |
 | **8. Open-source funding platforms** (Giveth, Geyser Fund) | None (wallet sign-in) | Minimal/0% on-chain | Medium (public platform profile) | External platform | Giveth targets EVM public goods (no TRC-20); Geyser is BTC/Lightning only | **Reject** (network mismatch) |
+| **9. CoinTr.ee (`cointr.ee`, e.g., `cointr.ee/nbtv`)** | None | 0% / direct to self-custody | Medium (centralized Google Firebase host) | External React+Firebase web app | Lists BTC/ETH/BNB/TRX/USDT/XMR/ZEC, **no Solana**, ambiguous `USDT` network label | **Reject** (shutting down Dec 31, 2026) |
 
 ---
 
@@ -85,6 +86,11 @@ ethereum:0x55d398326f99059fF775485246999027B3197955@56/transfer?address=<RECIPIE
 - **SHKeeper:** Lightweight open-source self-hosted processor supporting BTC, ETH, LTC, TRON, BNB, USDT, USDC with zero KYC — good option *only* if TinyWhisper ever sells paid licenses or needs automated order webhooks. Overkill for voluntary tips.
 - **BTCPay Server:** Gold-standard self-hosted Bitcoin/Lightning processor, but heavy to maintain and does not natively target BEP-20/TRC-20 voluntary tip cards cleanly.
 - **Giveth / Geyser Fund:** Great zero-KYC public-goods/crowdfunding UIs, but neither matches TinyWhisper's exact BEP-20 + TRC-20 static GitHub Pages goal.
+- **CoinTr.ee (`cointr.ee`, e.g., `cointr.ee/nbtv`):** Legitimate, non-custodial, zero-KYC crypto "link-in-bio" page (React + Google Firebase) used by creators like Naomi Brockwell (NBTV). **Not recommended for TinyWhisper** because:
+  1. Its live frontend bundle displays a shutdown banner: **`"CoinTr.ee will be shutting down December 31, 2026"`**.
+  2. Its supported asset list lacks **Solana (`SOL / SPL`)**.
+  3. It labels **`USDT`** generically without explicit network separation (`BEP-20` vs `TRC-20` vs `ERC-20`), increasing donor error risk.
+  4. It depends on a centralized third-party Firebase backend rather than TinyWhisper's static GitHub Pages host.
 - **Static OSS inspiration:** Projects like `kraiwen23/crypto-jar` (static Cloudflare Pages donation widget) and `thebrandonlucas/bitcoin-qr` (zero-dependency QR web component) validate the pure client-side pattern.
 
 ---

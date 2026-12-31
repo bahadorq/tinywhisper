@@ -2,14 +2,13 @@
   "use strict";
 
   // Single source of truth for donation wallets.
-  // Replace REPLACE_WITH_* with fresh dedicated public wallet addresses.
   const WALLETS = [
     {
       id: "bep20",
       ticker: "BEP-20",
       network: "BNB Smart Chain",
       accepts: "BNB, USDT, USDC",
-      address: "REPLACE_WITH_BEP20_ADDRESS",
+      address: "0x01653a095dB58EA2FDdD30D52d80C9D7d63911e5",
       pattern: /^0x[a-fA-F0-9]{40}$/,
       warningLabel: "BEP-20 only.",
       warning: "Do not send ERC-20 or TRC-20 tokens here. Token transfers need a small amount of BNB for gas.",
@@ -21,12 +20,24 @@
       ticker: "TRC-20",
       network: "TRON Network",
       accepts: "TRX, USDT, USDC",
-      address: "REPLACE_WITH_TRC20_ADDRESS",
+      address: "TFKPmWwC5ZPWRaad2q5eFKZVRnSUBh3m83",
       pattern: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
       warningLabel: "TRC-20 only.",
       warning: "Do not send BEP-20 or ERC-20 tokens here. USDT transfers need TRX or Energy for fees.",
       explorerName: "TronScan",
       explorerBase: "https://tronscan.org/#/address/"
+    },
+    {
+      id: "solana",
+      ticker: "SOL / SPL",
+      network: "Solana",
+      accepts: "SOL, USDT, USDC (SPL)",
+      address: "3hjoXSq8JbVnwG1c74NU7bwxb84HmPKG429JbqLYqj3j",
+      pattern: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
+      warningLabel: "Solana only.",
+      warning: "Do not send BEP-20, TRC-20, or ERC-20 tokens here. SPL transfers need a tiny amount of SOL for fees.",
+      explorerName: "Solscan",
+      explorerBase: "https://solscan.io/account/"
     }
   ];
 
