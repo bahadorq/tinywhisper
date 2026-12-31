@@ -5,3 +5,10 @@ engine/assets/*.part
 *.log
 .DS_Store
 HANDOFF.md
+windows/.venv/
+__pycache__/
+windows/dist/
+windows/build/
+windows/assets/*.ico
+windows/*.spec
+*.pyc
