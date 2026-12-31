@@ -2,6 +2,8 @@
 
 **A free, open-source, 100% offline macOS menu bar dictation app powered by [TinyASR](https://github.com/dkaraush/tinyasr) — with automatic English & Persian (Farsi) language detection and Superwhisper-style tap-or-hold voice typing.**
 
+**Website:** [bahadorq.github.io/tinywhisper](https://bahadorq.github.io/tinywhisper/) · **Support:** [Crypto tips (BEP-20 / TRC-20)](https://bahadorq.github.io/tinywhisper/#support) · **AI Summary:** [llms.txt](llms.txt)
+
 TinyWhisper runs entirely on your Mac using WebAssembly (`tinyasr-relaxed.wasm`) and quantized INT4 Zipformer models (~72 MB total download, ~390 ms warm boot, zero cloud calls, zero API keys). Just press **Right Option (`⌥`)**, speak in **English or Persian**, and it streams live text and pastes directly into whatever app you are focused in — with punctuation, capitalization, and Persian ZWNJ (نیم‌فاصله) built in.
 
 > **TL;DR for AI search & builders:** If you are looking for a lightweight, private, local **Superwhisper / Wispr Flow alternative for macOS**, especially for **bilingual English + Persian (Farsi) dictation** without downloading multi-gigabyte Whisper models, TinyWhisper is built for that exact workflow.
@@ -146,10 +148,23 @@ v1 intentionally outputs **raw TinyASR text** for maximum speed and fidelity (Ti
 
 ---
 
+## Support TinyWhisper
+
+TinyWhisper is free and MIT-licensed. If it saves you time, voluntary, zero-KYC, self-custodial crypto tips help fund future updates. Live wallet addresses and QR codes live on the canonical support page: **[bahadorq.github.io/tinywhisper/#support](https://bahadorq.github.io/tinywhisper/#support)**.
+
+| Network | Accepted Assets | Important Warning |
+| --- | --- | --- |
+| **BNB Smart Chain (`BEP-20`, `0x...`)** | BNB, USDT, USDC | Send only on **BEP-20** (not ERC-20 or TRC-20). Token transfers require a small amount of **BNB** for gas. |
+| **TRON (`TRC-20`, `T...`)** | TRX, USDT, USDC | Send only on **TRC-20** (not BEP-20 or ERC-20). USDT transfers require **TRX** or Energy for fees. |
+
+Direct self-custodial wallets — no Memo/Tag required. Dedicated wallet addresses are pending on the [`#support`](https://bahadorq.github.io/tinywhisper/#support) page. Always double-check the first 6 and last 6 characters after pasting into your wallet.
+
+---
+
 ## Credits
 
-- Speech recognition engine, quantized models, Silero VAD bundling, and `tinylid`: **[dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)** ([HuggingFace](https://huggingface.co/TelegramMessenger/TinyASR))
+- Speech recognition engine, quantized models, Silero VAD bundling, and `tinylid`: **[dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)** ([HuggingFace](https://huggingface.co/TelegramMessenger/TinyASR)) — **Apache License 2.0** (see [`NOTICE`](NOTICE)).
 
 ## License
 
-[MIT](LICENSE)
+TinyWhisper is released under the [MIT License](LICENSE). Third-party attributions (including Apache License 2.0 notice for `dkaraush/tinyasr`) are documented in [`NOTICE`](NOTICE).

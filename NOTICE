@@ -1,0 +1,39 @@
+NOTICE — TinyWhisper Third-Party Attributions
+
+TinyWhisper itself is licensed under the MIT License (see LICENSE).
+
+This project relies on the following third-party software and model assets:
+
+------------------------------------------------------------------------------
+1. TinyASR (dkaraush/tinyasr / TelegramMessenger/TinyASR)
+   License: Apache License 2.0
+   License URL: https://www.apache.org/licenses/LICENSE-2.0
+   Source: https://github.com/dkaraush/tinyasr
+   Models: https://huggingface.co/TelegramMessenger/TinyASR
+
+   Components used at runtime:
+   - tinyasr-relaxed.wasm  (WebAssembly speech recognition engine)
+   - en-ru-uk.tzf.gz       (quantized INT4 Zipformer English model)
+   - fa.tzf.gz             (quantized INT4 Zipformer Persian model)
+   - tinylid.bin.gz        (4-bit Whisper-tiny spoken language identification)
+
+   TinyWhisper does NOT redistribute these binary or model files in git.
+   They are downloaded directly from upstream at build time by
+   scripts/download-models.sh.
+------------------------------------------------------------------------------
+2. Silero VAD (snakers4/silero-vad)
+   License: MIT License
+   Source: https://github.com/snakers4/silero-vad
+
+   Downloaded as silero_vad.onnx.gz via TinyASR at build time by
+   scripts/download-models.sh for voice activity detection. Not redistributed
+   in git.
+------------------------------------------------------------------------------
+3. lean-qr (davidje13/lean-qr) — v2.7.4 (nano)
+   Copyright (c) 2021-2025 David Evans
+   License: MIT License (full text: docs/vendor/lean-qr-LICENSE.txt)
+   Source: https://github.com/davidje13/lean-qr
+
+   Vendored under docs/vendor/lean-qr-nano.js solely for client-side SVG QR
+   code rendering on the static GitHub Pages site (zero external requests).
+------------------------------------------------------------------------------

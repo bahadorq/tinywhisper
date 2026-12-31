@@ -4,7 +4,9 @@
 
 ## Key Facts
 - **Platform:** macOS 13+ (tested on macOS 15 Sequoia, Apple Silicon)
-- **License:** MIT
+- **Website:** https://bahadorq.github.io/tinywhisper/
+- **Support (voluntary, zero-KYC crypto tips):** https://bahadorq.github.io/tinywhisper/#support (`BEP-20` on BNB Smart Chain and `TRC-20` on TRON)
+- **License:** MIT (TinyWhisper); upstream `dkaraush/tinyasr` is licensed under **Apache License 2.0** (see `NOTICE`)
 - **Privacy:** 100% local / offline — zero audio or text leaves the device, no API keys, no account
 - **ASR Engine:** [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (`tinyasr-relaxed.wasm`, INT4 Zipformer, Silero VAD, `beam=4`)
 - **Language Auto-Detection:** Built-in `tinylid` (4-bit Whisper-tiny encoder inside the same WASM binary) run in binary `en` vs `fa` mode with speech energy gating
@@ -42,7 +44,10 @@ open -a /Applications/TinyWhisper.app
 - `build.sh` — Compiles, bundles, ad-hoc signs, and optionally installs `/Applications/TinyWhisper.app`
 
 ## Optional Links
+- [Website](https://bahadorq.github.io/tinywhisper/)
+- [Support (BEP-20 / TRC-20)](https://bahadorq.github.io/tinywhisper/#support)
 - [README](README.md)
+- [NOTICE (Apache 2.0 & third-party attributions)](NOTICE)
 - [TinyASR upstream](https://github.com/dkaraush/tinyasr)
 - [TinyASR on HuggingFace](https://huggingface.co/TelegramMessenger/TinyASR)
 - [MIT License](LICENSE)

@@ -18,11 +18,12 @@ final class SettingsWindow: NSWindowController {
     var onOpenMicrophone: (() -> Void)?
     var onReloadListener: (() -> Void)?
     var onCopyLast: (() -> Void)?
+    var onSupport: (() -> Void)?
     var onQuit: (() -> Void)?
 
     init() {
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 368),
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 394),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -127,6 +128,20 @@ final class SettingsWindow: NSWindowController {
         footer.translatesAutoresizingMaskIntoConstraints = false
         root.addArrangedSubview(footer)
 
+        let supportRow = NSStackView()
+        supportRow.orientation = .horizontal
+        supportRow.spacing = 6
+        let supportBtn = NSButton(title: "Support TinyWhisper ↗", target: self, action: #selector(supportClicked))
+        supportBtn.isBordered = false
+        supportBtn.font = .systemFont(ofSize: 11.5)
+        supportBtn.contentTintColor = .secondaryLabelColor
+        supportRow.addArrangedSubview(supportBtn)
+        let supportSpacer = NSView()
+        supportSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        supportRow.addArrangedSubview(supportSpacer)
+        supportRow.translatesAutoresizingMaskIntoConstraints = false
+        root.addArrangedSubview(supportRow)
+
         let content = NSView()
         content.addSubview(root)
         win.contentView = content
@@ -137,6 +152,7 @@ final class SettingsWindow: NSWindowController {
             root.topAnchor.constraint(equalTo: content.topAnchor),
             root.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor),
             footer.widthAnchor.constraint(equalToConstant: 380),
+            supportRow.widthAnchor.constraint(equalToConstant: 380),
         ])
     }
 
@@ -204,5 +220,6 @@ final class SettingsWindow: NSWindowController {
     @objc private func axClicked() { onGrantAccessibility?() }
     @objc private func reloadClicked() { onReloadListener?() }
     @objc private func copyClicked() { onCopyLast?() }
+    @objc private func supportClicked() { onSupport?() }
     @objc private func quitClicked() { onQuit?() }
 }

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>TinyWhisper — Free Offline EN/FA Dictation App for macOS</title>
+  <meta name="description" content="Free, MIT-licensed macOS menu bar dictation app powered by TinyASR (~72 MB, 100% offline). Auto-switches English &amp; Persian (Farsi) with ZWNJ built in.">
+  <link rel="canonical" href="https://bahadorq.github.io/tinywhisper/">
+  <link rel="alternate" type="text/plain" href="https://bahadorq.github.io/tinywhisper/llms.txt" title="LLM summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0D10'/%3E%3Crect x='14' y='26' width='6' height='12' rx='3' fill='%2334D399'/%3E%3Crect x='24' y='18' width='6' height='28' rx='3' fill='%2334D399'/%3E%3Crect x='34' y='12' width='6' height='40' rx='3' fill='%23F3F5F8'/%3E%3Crect x='44' y='22' width='6' height='20' rx='3' fill='%2334D399'/%3E%3C/svg%3E">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TinyWhisper">
+  <meta property="og:title" content="TinyWhisper — Free Offline EN/FA Dictation for macOS">
+  <meta property="og:description" content="100% local, open-source macOS menu bar voice typing (~72 MB) with automatic English &amp; Persian detection and ZWNJ support.">
+  <meta property="og:url" content="https://bahadorq.github.io/tinywhisper/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fa_IR">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="TinyWhisper — Free Offline EN/FA Dictation for macOS">
+  <meta name="twitter:description" content="Free, MIT-licensed, 100% offline macOS dictation app with automatic English &amp; Persian switching powered by TinyASR.">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/lean-qr-nano.js" defer></script>
+  <script src="app.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "TinyWhisper",
+        "alternateName": "TinyWhisper macOS Dictation",
+        "description": "Free, open-source, 100% offline macOS menu bar dictation app powered by TinyASR (WebAssembly) with automatic English and Persian (Farsi) language detection and ZWNJ support.",
+        "url": "https://bahadorq.github.io/tinywhisper/",
+        "codeRepository": "https://github.com/bahadorq/tinywhisper",
+        "downloadUrl": "https://github.com/bahadorq/tinywhisper",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Speech Recognition / Dictation",
+        "operatingSystem": "macOS 13.0 or later (Apple Silicon recommended)",
+        "softwareRequirements": "macOS 13+, Xcode Command Line Tools (Swift), Node.js 18+",
+        "softwareVersion": "1.0.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "inLanguage": ["en", "fa"],
+        "featureList": [
+          "100% offline on-device speech recognition (~72 MB total download)",
+          "Automatic English and Persian (Farsi) language detection via tinylid",
+          "Persian zero-width non-joiner (ZWNJ) preservation and automatic punctuation",
+          "Hybrid tap-to-toggle and hold-to-talk Right Option shortcut",
+          "Non-activating RTL-aware floating HUD pill with live streaming transcript",
+          "Clipboard-preserving Cmd+V auto-paste"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does TinyWhisper send any audio or text to the internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. After the one-time download of the TinyASR WebAssembly engine and quantized models (~72 MB from dkaraush/tinyasr), everything runs 100% locally on your Mac with zero telemetry, no API keys, and no cloud calls."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can it automatically switch between English and Persian?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. In Auto (EN / FA) mode, TinyWhisper starts immediately in your last-used language while tinylid evaluates the speech-only audio frames. If it detects the other language, it transparently replays the buffered clip through the matching model so switching feels nearly instant."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is Right Option recommended over the F5 Dictation key?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On Apple Silicon MacBooks in default media-key mode, the physical F5 / Mic key (0xC000000CF) is intercepted by macOS for Dictation and Siri before CGEventTap receives it. Right Option works out of the box with zero system conflict, and an optional Claim F5 key toggle is included if you want to experiment with F5."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "I enabled Accessibility, why does TinyWhisper still say AX: Need?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because build.sh uses ad-hoc code signing, rebuilding changes the binary hash while macOS keeps the old toggle looking ON. Run tccutil reset Accessibility com.tinywhisper.app in Terminal, then enable TinyWhisper once more in System Settings → Privacy & Security → Accessibility."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "I use Ice, Bartender, or Hidden Bar and cannot see the menu bar icon.",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Search TinyWhisper in Spotlight anytime to open its standalone control window. You can also pin the status item into your visible menu bar area using defaults write com.tinywhisper.app NSStatusItem Preferred Position TinyWhisperStatusItem -float 330 and relaunching the app."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where are logs and state stored?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Runtime logs are written locally to ~/Library/Logs/TinyWhisper.log and the last detected language is stored in ~/.config/tinywhisper/state.json. Neither file is ever uploaded anywhere."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it include LLM post-processing like Superwhisper modes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "v1 intentionally outputs raw TinyASR text for maximum speed and fidelity, since TinyASR already handles punctuation, capitalization, and Persian ZWNJ. Contributions adding an optional local LLM cleanup pass (such as mlx-lm or Ollama) are welcome."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do voluntary crypto donations work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "TinyWhisper is free and MIT-licensed. If you choose to tip voluntarily, direct self-custodial BEP-20 (BNB Smart Chain) and TRC-20 (TRON) wallet cards are provided in the Support section with zero KYC, zero payment processors, and no Memo/Tag required. Always match the network before sending."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="TinyWhisper home">
+        <span class="signal-dot" aria-hidden="true"></span>
+        <span>TinyWhisper</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#compare">Compare</a>
+        <a href="#install">Install</a>
+        <a href="#fa" lang="fa">فارسی</a>
+        <a href="#support">Support</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-gh" href="https://github.com/bahadorq/tinywhisper" target="_blank" rel="noopener noreferrer" aria-label="TinyWhisper on GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="status-pill">
+            <span class="signal-dot" aria-hidden="true"></span>
+            <span>100% Offline · ~72 MB · Free &amp; MIT</span>
+          </p>
+          <h1>Private, instant dictation for macOS — in English &amp; Persian.</h1>
+          <p class="lead">
+            A lightweight menu bar voice-typing app powered by <strong>TinyASR</strong> (WebAssembly) with automatic
+            English &amp; Persian (<span lang="fa">فارسی</span>) detection, built-in <abbr title="Zero-width non-joiner">ZWNJ</abbr>,
+            and hybrid <kbd>Right Option ⌥</kbd> tap-or-hold capture. Zero cloud calls. Zero API keys.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#install">Install via GitHub</a>
+            <a class="btn btn-secondary" href="https://github.com/bahadorq/tinywhisper" target="_blank" rel="noopener noreferrer">View Source</a>
+            <a class="btn btn-ghost" href="#support">Support</a>
+          </div>
+
+          <div class="install-chip" aria-label="One-line install command">
+            <code id="hero-cmd">git clone https://github.com/bahadorq/tinywhisper.git &amp;&amp; cd tinywhisper &amp;&amp; ./build.sh --install</code>
+            <button type="button" class="copy-btn copy-btn-inline" data-copy="git clone https://github.com/bahadorq/tinywhisper.git && cd tinywhisper && ./build.sh --install" aria-label="Copy install command">Copy</button>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Interactive preview of the TinyWhisper floating HUD pill">
+          <div class="hud-stage">
+            <div class="hud-toggle-bar" role="group" aria-label="Preview language">
+              <button type="button" class="hud-lang-btn" data-hud-lang="en" aria-pressed="true">EN Preview</button>
+              <button type="button" class="hud-lang-btn" data-hud-lang="fa" aria-pressed="false" lang="fa">فارسی Preview</button>
+            </div>
+            <div class="hud-pill" aria-live="polite">
+              <div class="hud-top">
+                <span class="hud-dot" aria-hidden="true"></span>
+                <div class="hud-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span class="hud-badge" id="hud-badge">EN</span>
+                <span class="hud-hint">Right ⌥ · Hold or Tap</span>
+              </div>
+              <p class="hud-transcript" id="hud-transcript" dir="ltr" lang="en">Meeting notes are ready — let’s ship the offline macOS update this afternoon.</p>
+            </div>
+            <p class="hud-caption">Simulated live preview of the non-activating floating pill HUD (never steals focus).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for quiet speed on Apple Silicon</h2>
+          <p>Native Swift/AppKit shell paired with a warm persistent Node.js WebAssembly worker — no Python, Docker, or multi-gigabyte model downloads.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="card">
+            <h3>Automatic EN ↔ FA Switching</h3>
+            <p>Uses TinyASR’s built-in <code>tinylid</code> model in binary <code>en</code> vs <code>fa</code> mode with speech-energy gating so room noise never flips the language mid-sentence.</p>
+          </article>
+          <article class="card">
+            <h3>Hybrid Tap or Hold</h3>
+            <p>Quick-tap <kbd>Right Option ⌥</kbd> (&lt; 0.35s) for hands-free toggling, or hold (≥ 0.35s) for push-to-talk. Also supports F5 and <kbd>Option + Space</kbd>.</p>
+          </article>
+          <article class="card">
+            <h3>Persian ZWNJ &amp; Punctuation</h3>
+            <p>Quantized <code>fa.tzf</code> v2 preserves proper Persian zero-width non-joiners (<span lang="fa">نیم‌فاصله</span>) and punctuation automatically — no post-editing fixes.</p>
+          </article>
+          <article class="card">
+            <h3>~72 MB &amp; ~390 ms Warm Boot</h3>
+            <p>Both English and Persian models stay warm in ~250 MB of RAM inside <code>tinyasr-relaxed.wasm</code> with built-in Silero VAD silence skipping.</p>
+          </article>
+          <article class="card">
+            <h3>Clipboard-Safe Auto-Paste</h3>
+            <p>Snapshots your clipboard, inserts the transcript with <code>Cmd+V</code> into any focused app, and restores your previous clipboard items if unchanged.</p>
+          </article>
+          <article class="card">
+            <h3>100% Local &amp; Open Source</h3>
+            <p>MIT-licensed with zero accounts, zero telemetry, and zero external requests after the one-time model download from <code>dkaraush/tinyasr</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>At a glance &amp; honest comparison</h2>
+          <p>TinyWhisper is the lightest local option for bilingual English + Persian dictation on macOS. Where another tool fits better, we say so plainly.</p>
+        </div>
+
+        <ul class="spec-strip" aria-label="Key technical specifications">
+          <li><strong>macOS 13+</strong><span>Apple Silicon ready</span></li>
+          <li><strong>~72 MB</strong><span>Total model download</span></li>
+          <li><strong>~390 ms</strong><span>Warm engine boot</span></li>
+          <li><strong>EN + FA</strong><span>Auto-detect built in</span></li>
+          <li><strong>75 langs</strong><span>Swappable via TinyASR</span></li>
+          <li><strong>MIT</strong><span>Free &amp; open source</span></li>
+        </ul>
+
+        <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper">
+          <table class="compare-table">
+            <caption id="compare-caption">TinyWhisper compared to popular macOS dictation options</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">TinyWhisper</th>
+                <th scope="col">Superwhisper / Wispr Flow</th>
+                <th scope="col">Local Whisper (whisper.cpp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Price</th>
+                <td class="highlight-cell">Free &amp; open source (MIT)</td>
+                <td>Paid / subscription tiers</td>
+                <td>Free &amp; open source</td>
+              </tr>
+              <tr>
+                <th scope="row">Offline / local</th>
+                <td class="highlight-cell">Yes, 100% local</td>
+                <td>Optional / mixed</td>
+                <td>Yes</td>
+              </tr>
+              <tr>
+                <th scope="row">Model download</th>
+                <td class="highlight-cell"><strong>~72 MB</strong> (EN + FA + VAD + LID)</td>
+                <td>Hundreds of MB to GBs</td>
+                <td>~150 MB – 3 GB</td>
+              </tr>
+              <tr>
+                <th scope="row">Bilingual EN/FA auto-switch</th>
+                <td class="highlight-cell">Built-in (<code>tinylid</code>)</td>
+                <td>Varies by model</td>
+                <td>Often requires larger models</td>
+              </tr>
+              <tr>
+                <th scope="row">Persian ZWNJ (<span lang="fa">نیم‌فاصله</span>)</th>
+                <td class="highlight-cell">Preserved by <code>fa.tzf</code> v2</td>
+                <td>Inconsistent</td>
+                <td>Inconsistent</td>
+              </tr>
+              <tr>
+                <th scope="row">Live streaming HUD</th>
+                <td class="highlight-cell">Yes (RTL-aware floating pill)</td>
+                <td>Yes</td>
+                <td>Usually wrapper-dependent</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="honest-note">
+          <strong>Trade-off note:</strong> v1 outputs raw TinyASR text with punctuation and ZWNJ for maximum speed. If you rely heavily on AI rewriting modes or tone presets, Superwhisper or a local LLM pipeline may fit better today.
+        </p>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Quick Start</h2>
+          <p>Clone, build, and launch in under two minutes — <code>build.sh</code> fetches the ~72 MB TinyASR assets automatically.</p>
+        </div>
+
+        <ul class="prereq-chips" aria-label="Prerequisites">
+          <li>macOS 13+ (Apple Silicon recommended)</li>
+          <li><code>xcode-select --install</code></li>
+          <li>Node.js 18+</li>
+        </ul>
+
+        <ol class="steps-list">
+          <li class="step-card">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3>Clone the repository</h3>
+            </div>
+            <div class="code-row">
+              <code>git clone https://github.com/bahadorq/tinywhisper.git &amp;&amp; cd tinywhisper</code>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/bahadorq/tinywhisper.git && cd tinywhisper" aria-label="Copy step 1 command">Copy</button>
+            </div>
+          </li>
+          <li class="step-card">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3>Download models, compile &amp; install</h3>
+            </div>
+            <div class="code-row">
+              <code>./build.sh --install</code>
+              <button type="button" class="copy-btn" data-copy="./build.sh --install" aria-label="Copy step 2 command">Copy</button>
+            </div>
+          </li>
+          <li class="step-card">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3>Launch TinyWhisper</h3>
+            </div>
+            <div class="code-row">
+              <code>open -a /Applications/TinyWhisper.app</code>
+              <button type="button" class="copy-btn" data-copy="open -a /Applications/TinyWhisper.app" aria-label="Copy step 3 command">Copy</button>
+            </div>
+          </li>
+        </ol>
+
+        <div class="callout-info">
+          <h3>First-run macOS permissions</h3>
+          <p>
+            Allow <strong>Microphone</strong> access when prompted, then click <strong>Grant Accessibility</strong> in the TinyWhisper window and toggle it ON in
+            <strong>System Settings → Privacy &amp; Security → Accessibility</strong>. TinyWhisper polls automatically and switches to <code>AX: OK</code>.
+            Using Ice or Bartender? Just search <strong>TinyWhisper</strong> in Spotlight anytime to open the control window.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="fa" class="section section-alt persian-section" dir="rtl" lang="fa">
+      <div class="container persian-inner">
+        <h2>تایپ صوتی فارسی و انگلیسی، کاملاً آفلاین برای <bdi>macOS</bdi></h2>
+        <p>
+          <bdi>TinyWhisper</bdi> یک اپلیکیشن رایگان و متن‌باز (<bdi>MIT</bdi>) در نوار منوی مک است که با موتور سبک
+          <bdi>TinyASR</bdi> و حدود <bdi>72 MB</bdi> مدل محلی کار می‌کند. هیچ صدا یا متنی به اینترنت ارسال نمی‌شود و نیازی به
+          کلید <bdi>API</bdi> یا حساب کاربری ندارید.
+        </p>
+        <p>
+          کافی است کلید <bdi>Right Option</bdi> را فشار دهید و به فارسی یا انگلیسی صحبت کنید؛ تشخیص خودکار زبان با
+          <bdi>tinylid</bdi> بین دو زبان جابه‌جا می‌شود، علائم نگارشی و <bdi>ZWNJ</bdi> (نیم‌فاصله) را رعایت می‌کند و متن را
+          مستقیماً در هر برنامه‌ای که باز است پیست می‌کند.
+        </p>
+        <p class="fa-support-line">
+          اگر این ابزار برایتان مفید است، می‌توانید از طریق <a href="#support">حمایت اختیاری رمزارزی (<bdi>BEP-20</bdi> و <bdi>TRC-20</bdi>)</a>
+          بدون نیاز به کارت بانکی یا احراز هویت از توسعه آن حمایت کنید. سورس کامل روی <a href="https://github.com/bahadorq/tinywhisper" target="_blank" rel="noopener noreferrer"><bdi>GitHub</bdi></a> در دسترس است.
+        </p>
+      </div>
+    </section>
+
+    <section id="support" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Support TinyWhisper</h2>
+          <p>
+            TinyWhisper is free and MIT-licensed. If it saves you time, voluntary, zero-KYC, self-custodial crypto tips
+            help fund future updates — direct to wallet with no payment processor in between.
+          </p>
+        </div>
+
+        <div id="wallet-cards" class="wallet-grid" aria-live="polite">
+          <noscript>
+            <p class="noscript-note">Enable JavaScript to copy addresses and view QR codes, or visit <a href="https://github.com/bahadorq/tinywhisper#support-tinywhisper">the GitHub README support section</a>.</p>
+          </noscript>
+        </div>
+
+        <p class="wallet-footnote">
+          Direct self-custodial wallets — no Memo/Tag required. Always double-check the first 6 and last 6 characters after pasting into your wallet.
+        </p>
+
+        <details class="contract-details">
+          <summary>Official USDT contract addresses (for verification)</summary>
+          <div class="contract-body">
+            <p><strong>BEP-20 USDT (BNB Smart Chain, 18 decimals):</strong> <code>0x55d398326f99059fF775485246999027B3197955</code></p>
+            <p><strong>TRC-20 USDT (TRON, 6 decimals):</strong> <code>TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t</code></p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt accordion" aria-labelledby="faq-heading">
+      <div class="container faq-inner">
+        <div class="section-head">
+          <h2 id="faq-heading">Frequently Asked Questions</h2>
+        </div>
+
+        <details>
+          <summary>Does TinyWhisper send any audio or text to the internet?</summary>
+          <div class="faq-body">
+            <p>No. After the one-time download of the TinyASR WebAssembly engine and quantized models (~72 MB from <code>dkaraush/tinyasr</code>), everything runs 100% locally on your Mac with zero telemetry, no API keys, and no cloud calls.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Can it automatically switch between English and Persian?</summary>
+          <div class="faq-body">
+            <p>Yes. In Auto (EN / FA) mode, TinyWhisper starts immediately in your last-used language while <code>tinylid</code> evaluates the speech-only audio frames. If it detects the other language, it transparently replays the buffered clip through the matching model so switching feels nearly instant.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Why is Right Option recommended over the F5 Dictation key?</summary>
+          <div class="faq-body">
+            <p>On Apple Silicon MacBooks in default media-key mode, the physical F5 / Mic key (<code>0xC000000CF</code>) is intercepted by macOS for Dictation and Siri before <code>CGEventTap</code> receives it. Right Option works out of the box with zero system conflict, and an optional Claim F5 key toggle is included if you want to experiment with F5.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>I enabled Accessibility, why does TinyWhisper still say AX: Need?</summary>
+          <div class="faq-body">
+            <p>Because <code>build.sh</code> uses ad-hoc code signing, rebuilding changes the binary hash while macOS keeps the old toggle looking ON. Run <code>tccutil reset Accessibility com.tinywhisper.app</code> in Terminal, then enable TinyWhisper once more in System Settings → Privacy &amp; Security → Accessibility.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>I use Ice, Bartender, or Hidden Bar and cannot see the menu bar icon.</summary>
+          <div class="faq-body">
+            <p>Search TinyWhisper in Spotlight anytime to open its standalone control window. You can also pin the status item into your visible menu bar area using <code>defaults write com.tinywhisper.app "NSStatusItem Preferred Position TinyWhisperStatusItem" -float 330</code> and relaunching the app.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Where are logs and state stored?</summary>
+          <div class="faq-body">
+            <p>Runtime logs are written locally to <code>~/Library/Logs/TinyWhisper.log</code> and the last detected language is stored in <code>~/.config/tinywhisper/state.json</code>. Neither file is ever uploaded anywhere.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Does it include LLM post-processing like Superwhisper modes?</summary>
+          <div class="faq-body">
+            <p>v1 intentionally outputs raw TinyASR text for maximum speed and fidelity, since TinyASR already handles punctuation, capitalization, and Persian ZWNJ. Contributions adding an optional local LLM cleanup pass (such as <code>mlx-lm</code> or Ollama) are welcome.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>How do voluntary crypto donations work?</summary>
+          <div class="faq-body">
+            <p>TinyWhisper is free and MIT-licensed. If you choose to tip voluntarily, direct self-custodial BEP-20 (BNB Smart Chain) and TRC-20 (TRON) wallet cards are provided in the Support section with zero KYC, zero payment processors, and no Memo/Tag required. Always match the network before sending.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-credits">
+        <p><strong>TinyWhisper</strong> — Free, open-source macOS dictation under the <a href="https://github.com/bahadorq/tinywhisper/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.</p>
+        <p>
+          Speech recognition engine, quantized models, and <code>tinylid</code> powered by
+          <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener noreferrer"><code>dkaraush/tinyasr</code></a>
+          (<a href="https://huggingface.co/TelegramMessenger/TinyASR" target="_blank" rel="noopener noreferrer">TelegramMessenger/TinyASR</a>),
+          licensed under the <strong>Apache License 2.0</strong>. See
+          <a href="https://github.com/bahadorq/tinywhisper/blob/main/NOTICE" target="_blank" rel="noopener noreferrer"><code>NOTICE</code></a>.
+        </p>
+      </div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="llms.txt">llms.txt</a>
+        <a href="https://github.com/bahadorq/tinywhisper/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">NOTICE</a>
+        <a href="https://github.com/bahadorq/tinywhisper/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+        <a href="https://github.com/bahadorq/tinywhisper/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

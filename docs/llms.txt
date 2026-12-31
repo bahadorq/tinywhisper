@@ -1,0 +1,53 @@
+# TinyWhisper
+
+> Open-source, 100% offline macOS menu bar dictation app powered by TinyASR (WebAssembly) with automatic English & Persian (Farsi) language detection and hybrid tap-to-toggle / hold-to-talk shortcuts. A free, ultra-lightweight (~72 MB total models) alternative to Superwhisper and Wispr Flow for Apple Silicon Macs.
+
+## Key Facts
+- **Platform:** macOS 13+ (tested on macOS 15 Sequoia, Apple Silicon)
+- **Website:** https://bahadorq.github.io/tinywhisper/
+- **Support (voluntary, zero-KYC crypto tips):** https://bahadorq.github.io/tinywhisper/#support (`BEP-20` on BNB Smart Chain and `TRC-20` on TRON)
+- **License:** MIT (TinyWhisper); upstream `dkaraush/tinyasr` is licensed under **Apache License 2.0** (see `NOTICE`)
+- **Privacy:** 100% local / offline — zero audio or text leaves the device, no API keys, no account
+- **ASR Engine:** [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (`tinyasr-relaxed.wasm`, INT4 Zipformer, Silero VAD, `beam=4`)
+- **Language Auto-Detection:** Built-in `tinylid` (4-bit Whisper-tiny encoder inside the same WASM binary) run in binary `en` vs `fa` mode with speech energy gating
+- **Model Footprint:** ~72 MB total (`en-ru-uk.tzf.gz`, `fa.tzf.gz`, `tinylid.bin.gz`, `silero_vad.onnx.gz`, `tinyasr-relaxed.wasm`)
+- **Cold Boot Time:** ~390 ms (both models kept warm in RAM)
+- **Output Quality:** Built-in punctuation, capitalization, and Persian ZWNJ (zero-width non-joiner) preservation
+- **Default Trigger:** Right Option (`⌥`) — quick tap (< 0.35s) toggles hands-free recording; hold (≥ 0.35s) records while held. Also supports F5 / Dictation key (with optional `hidutil` remap) and Option + Space.
+- **Injection:** Saves clipboard, places transcript, sends `Cmd+V`, restores previous clipboard if unchanged.
+
+## Prerequisites
+- macOS 13+ (Apple Silicon recommended)
+- Swift compiler (`xcode-select --install`)
+- Node.js 18+ (checked at `~/.local/bin/node`, `/opt/homebrew/bin/node`, `/usr/local/bin/node`, `/usr/bin/node`)
+- macOS **Microphone** and **Accessibility** permissions for `/Applications/TinyWhisper.app`
+
+## Quick Start
+```bash
+git clone https://github.com/bahadorq/tinywhisper.git
+cd tinywhisper
+./build.sh --install
+open -a /Applications/TinyWhisper.app
+```
+`build.sh` automatically runs `scripts/download-models.sh` if `engine/assets/` is empty.
+
+## Repository Structure
+- `src/main.swift` — Menu bar app delegate, state machine (hybrid tap/hold), permissions polling, Launch at Login
+- `src/F5KeyListener.swift` — `CGEventTap` + `IOHIDManager` global hotkey listener (Right Option, F5/Dictation, Option+Space) and optional `hidutil` F5→F18 remap helper
+- `src/AudioRecorder.swift` — `AVAudioEngine` live capture converted to 16 kHz mono Float32 PCM + RMS level meter
+- `src/EngineClient.swift` — Persistent Node.js subprocess bridge over line-delimited JSON
+- `src/HUDPanel.swift` — Non-activating floating pill HUD with live RTL-aware transcript preview and audio bars
+- `src/SettingsWindow.swift` — Standalone control window (accessible via Spotlight even when menu bar managers like Ice clip icons)
+- `src/TextInjector.swift` — Clipboard-preserving `Cmd+V` auto-paste via `CGEvent`
+- `engine/worker.mjs` — Warm TinyASR + `tinylid` streaming worker with binary language switching and speech energy gating
+- `scripts/download-models.sh` — Downloads WASM engine and quantized model files from `dkaraush/tinyasr`
+- `build.sh` — Compiles, bundles, ad-hoc signs, and optionally installs `/Applications/TinyWhisper.app`
+
+## Optional Links
+- [Website](https://bahadorq.github.io/tinywhisper/)
+- [Support (BEP-20 / TRC-20)](https://bahadorq.github.io/tinywhisper/#support)
+- [README](README.md)
+- [NOTICE (Apache 2.0 & third-party attributions)](NOTICE)
+- [TinyASR upstream](https://github.com/dkaraush/tinyasr)
+- [TinyASR on HuggingFace](https://huggingface.co/TelegramMessenger/TinyASR)
+- [MIT License](LICENSE)

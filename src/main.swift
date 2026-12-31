@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var suppressNextRelease = false
     private var axPollTimer: Timer?
     private let holdThresholdSec: TimeInterval = 0.35
+    private let supportURL = URL(string: "https://bahadorq.github.io/tinywhisper/#support")!
 
     // Menu items we update dynamically
     private var statusLineItem: NSMenuItem!
@@ -218,6 +219,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settingsWindow.onCopyLast = { [weak self] in
             self?.copyLastTranscript()
+        }
+        settingsWindow.onSupport = { [weak self] in
+            self?.openSupportPage()
         }
         settingsWindow.onQuit = { [weak self] in
             self?.quitApp()
@@ -397,6 +401,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
+        let supportItem = NSMenuItem(title: "Support TinyWhisper…", action: #selector(openSupportPage), keyEquivalent: "")
+        supportItem.target = self
+        menu.addItem(supportItem)
+
         let quitItem = NSMenuItem(title: "Quit TinyWhisper", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
@@ -565,6 +573,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cancelActiveRecording()
         state = .loading
         engine.start()
+    }
+
+    @objc private func openSupportPage() {
+        NSWorkspace.shared.open(supportURL)
     }
 
     @objc private func quitApp() {
