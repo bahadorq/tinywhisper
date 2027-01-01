@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import queue
 import threading
+import time
 from typing import Callable
 
 import numpy as np
@@ -70,6 +71,7 @@ class AudioRecorder:
         self._on_error = on_error
         self._stream = None
         self._is_recording = False
+        self.last_callback = 0.0
         self._src_rate = TARGET_SAMPLE_RATE
         self._acc = ChunkAccumulator(CHUNK_SAMPLES)
         self._audio_queue: queue.Queue[np.ndarray | None] = queue.Queue()
@@ -118,6 +120,7 @@ class AudioRecorder:
                     def callback(indata, frames, time_info, status) -> None:
                         if not self._is_recording:
                             return
+                        self.last_callback = time.monotonic()
                         if indata.ndim == 2 and indata.shape[1] > 1:
                             mono = np.mean(indata, axis=1, dtype=np.float32)
                         else:
@@ -146,6 +149,7 @@ class AudioRecorder:
             return False
 
         self._src_rate = chosen_rate
+        self.last_callback = time.monotonic()
         self._is_recording = True
         self._stream = stream
         self._worker = threading.Thread(target=self._process_loop, daemon=True)
@@ -154,9 +158,7 @@ class AudioRecorder:
         try:
             stream.start()
         except Exception as exc:
-            self._is_recording = False
-            self._audio_queue.put(None)
-            self._stream = None
+            self.stop()
             msg = f"Mic start failed: {exc}"
             log(msg, tag="audio")
             self._on_error(msg)
@@ -173,7 +175,10 @@ class AudioRecorder:
         self._stream = None
         if stream is not None:
             try:
-                stream.stop()
+                stream.abort()
+            except Exception:
+                pass
+            try:
                 stream.close()
             except Exception:
                 pass

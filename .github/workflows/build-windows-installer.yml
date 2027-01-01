@@ -37,8 +37,9 @@ jobs:
       - name: Run Windows unit, Tk UI & engine tests
         shell: pwsh
         run: |
-          python -m py_compile windows/*.py
-          python -m unittest -v windows/tests/test_core.py
+          python -m compileall -q windows
+          if ($LASTEXITCODE -ne 0) { throw "Python compilation failed" }
+          python -m unittest discover -s windows/tests -v
 
       - name: Ensure Inno Setup 6 is available
         shell: pwsh
@@ -95,6 +96,7 @@ jobs:
 
           $uninst = Start-Process -FilePath (Join-Path $testDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($uninst.ExitCode -ne 0) { throw "Uninstaller exited with code $($uninst.ExitCode)" }
+          Get-FileHash "build\TinyWhisper-Setup.exe" -Algorithm SHA256 | Format-List
           Write-Host "Install, frozen self-test, and uninstall smoke tests PASSED!" -ForegroundColor Green
 
       - name: Upload TinyWhisper-Setup.exe artifact

@@ -20,7 +20,8 @@ HOW TO USE
 WHERE DID IT GO?
 When you close the TinyWhisper window, it keeps running quietly near the clock
 (bottom-right of your screen — click the small ^ arrow if hidden).
-Click its icon anytime to change settings or quit.
+Click the waveform icon to change settings or quit. You can also open
+TinyWhisper again from its Desktop shortcut or the installer's Start menu entry.
 
 IF SOMETHING GOES WRONG
 - No microphone sound? Open Windows Settings -> Privacy & security -> Microphone

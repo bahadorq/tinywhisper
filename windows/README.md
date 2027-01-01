@@ -52,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-exe.ps1
 - **Hybrid input:**
   - **Quick tap (< 0.35s):** Toggle hands-free recording; tap again to stop & paste.
   - **Hold (≥ 0.35s):** Record while held; release to stop & paste.
-- **Tray icon:** Click/double-click the TinyWhisper tray icon anytime to open the Settings window.
+- **Tray icon:** Look for the waveform beside the clock at the bottom right. Expand **^** if hidden. Click it to open Settings, or launch TinyWhisper again from Start or the desktop shortcut. The running copy reopens its window.
 
 ---
 

@@ -109,6 +109,13 @@ class SettingsWindow:
             font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(4, 10))
 
+        self._tray_hint = ttk.Label(
+            root, wraplength=415, foreground="#555555",
+            text="Closing keeps TinyWhisper running. Find the waveform by the clock "
+                 "at the bottom right, under ^ if hidden, or reopen TinyWhisper from Start.",
+        )
+        self._tray_hint.pack(anchor="w", pady=(0, 10))
+
         # Start with Windows
         ttk.Checkbutton(
             root,
@@ -189,6 +196,12 @@ class SettingsWindow:
         else:
             self._tx_var.set("No transcript yet.")
             self._tx_lbl.configure(justify="left", anchor="w")
+
+    def tray_unavailable(self) -> None:
+        self._tray_hint.configure(
+            text="Tray icon unavailable. Minimize this window to the taskbar or reopen TinyWhisper from Start."
+        )
+        self._win.protocol("WM_DELETE_WINDOW", self._win.iconify)
 
     def show(self) -> None:
         self._win.update_idletasks()

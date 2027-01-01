@@ -17,7 +17,9 @@ const MODEL_FOR_LANG = {
   fa: "fa.tzf.gz",
 };
 
+let sessionId;
 const emit = (obj) => {
+  if (sessionId !== undefined) obj.sessionId = sessionId;
   process.stdout.write(JSON.stringify(obj) + "\n");
 };
 
@@ -347,6 +349,7 @@ function freeSession() {
 function handleCommand(msg) {
   if (msg.cmd === "start") {
     freeSession();
+    sessionId = Number.isSafeInteger(msg.sessionId) ? msg.sessionId : undefined;
     sessionMode = msg.lang === "en" || msg.lang === "fa" ? msg.lang : "auto";
     sessionLang = sessionMode === "auto" ? lastLang : sessionMode;
     sessionStartMs = performance.now();
@@ -354,6 +357,8 @@ function handleCommand(msg) {
     emit({ type: "lang", lang: sessionLang, confidence: null });
     return;
   }
+
+  if (msg.cmd !== "quit" && msg.sessionId !== undefined && msg.sessionId !== sessionId) return;
 
   if (msg.cmd === "audio") {
     if (!session || !msg.pcm) return;
