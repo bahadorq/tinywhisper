@@ -64,9 +64,12 @@ jobs:
           $file = Get-Item build\TinyWhisper-Setup.exe
           $hash = (Get-FileHash $file.FullName).Hash.ToLowerInvariant()
           $status = (Get-AuthenticodeSignature $file.FullName).Status.ToString()
-          $version = $file.VersionInfo.ProductVersion
+          $version = $file.VersionInfo.ProductVersion.Trim()
+          if ($version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+(-beta[.][0-9]+)?$') { throw "Unexpected installer version" }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "windows-v$version") { throw "Wrong release tag" }
-          "$hash  $($file.Name)" | Set-Content build\TinyWhisper-Setup.exe.sha256 -Encoding ascii
+          $checksum = "$($file.FullName).sha256"
+          [IO.File]::WriteAllText($checksum, "$hash  $($file.Name)`n", [Text.Encoding]::ASCII)
+          if ([IO.File]::ReadAllText($checksum).Contains("`r")) { throw "Nonportable checksum file" }
           Write-Host "SHA256 $hash"
           @{version=$version; commit=$env:GITHUB_SHA; run=$env:GITHUB_RUN_ID; sha256=$hash; signature=$status; node=(node -v); python=(windows\.venv\Scripts\python.exe --version); inno='6.7.1'; baseline=$env:UPGRADE_FROM} | ConvertTo-Json | Set-Content build\candidate.json
           Copy-Item windows\dist\TinyWhisper\licenses\inventory.json build\inventory.json
