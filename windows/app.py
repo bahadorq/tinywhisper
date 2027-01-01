@@ -338,12 +338,21 @@ class TinyWhisperApp:
         self._finish_recording()
 
     def _finish_recording(self) -> None:
-        self._recorder.stop()
+        if self._state != "recording":
+            return
         self._state = "finishing"
-        self._hud.show_processing(self._active_badge())
         self._deadline = time.monotonic() + 15
-        self._engine.finish_session(self._session)
+        sid = self._session
+        self._recorder.finish(lambda: self._post("audio_drained", sid))
+        self._hud.show_processing(self._active_badge())
         self._update_ui()
+
+    def _audio_drained(self, sid: int) -> None:
+        if sid != self._session or self._state != "finishing" or self._recorder is None:
+            return
+        # All PCM writes are now ahead of stop on the engine's FIFO.
+        self._recorder = None
+        self._engine.finish_session(sid)
 
     def _cancel_recording(self) -> None:
         self._recording_toggled = False
@@ -432,7 +441,7 @@ class TinyWhisperApp:
             if self._state == "recording":
                 self._hud.update_partial(text, self._active_badge())
         elif kind == "final":
-            if self._state != "finishing":
+            if self._state != "finishing" or self._recorder is not None:
                 return
             self._deadline = 0.0
             self._retries = 0
@@ -480,9 +489,11 @@ class TinyWhisperApp:
             elif kind == "cancel":
                 if self._state in ("recording", "finishing"):
                     self._cancel_recording()
+            elif kind == "audio_drained":
+                self._audio_drained(payload)
             elif kind == "audio_error":
                 sid, message = payload
-                if sid != self._session or self._state == "error":
+                if sid != self._session or self._recorder is None:
                     continue
                 self._cancel_recording()
                 self._hud.show_notice(message, is_error=True, duration_ms=2800)

@@ -3,7 +3,7 @@
 ; with zero prerequisites (bundles TinyWhisper.exe, portable node.exe, and offline EN/FA models).
 
 #define MyAppName "TinyWhisper"
-#define MyAppVersion "1.0.1-beta.1"
+#define MyAppVersion "1.0.1-beta.2"
 #define MyAppPublisher "TinyWhisper"
 #define MyAppURL "https://bahadorq.github.io/tinywhisper/"
 #define MyAppExeName "TinyWhisper.exe"
@@ -37,7 +37,7 @@ OutputDir=..\build
 OutputBaseFilename=TinyWhisper-Setup
 Compression=lzma2/normal
 SolidCompression=no
-VersionInfoVersion=1.0.1.1
+VersionInfoVersion=1.0.1.2
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} Setup
 

@@ -1,10 +1,11 @@
 """Exercise the actual tray controller without creating a window or opening a mic."""
 
+import queue
 import sys
 import unittest
 import time
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 with patch.dict(sys.modules, {name: Mock() for name in ("tkinter", "hud_overlay", "settings_window", "audio_recorder")}):
@@ -21,6 +22,10 @@ class RecoveryTests(unittest.TestCase):
         c._state = "recording"
         c._language_mode = "en"
         c._deadline = 0
+        c._settings_signal = Mock()
+        c._settings_signal.consume.return_value = False
+        c._events = queue.Queue()
+        c._level_dirty = False
         c._last_poll = c._recorder.last_callback = time.monotonic()
         self.recorder = c._recorder
 
@@ -44,6 +49,53 @@ class RecoveryTests(unittest.TestCase):
         self.c._check_deadlines(self.c._deadline)
         self.c._engine.stop.assert_called_once()
         self.assertEqual(self.c._deadline, 0)
+        self.recorder.stop.assert_called_once()
+        self.c._audio_drained(3)
+        self.c._engine.finish_session.assert_not_called()
+
+    def test_cancel_beats_queued_drain_and_late_drain_cannot_stop_next_session(self):
+        self.c._finish_recording()
+        drain = self.recorder.finish.call_args.args[0]
+        self.c._post("cancel", None)
+        drain()
+        self.c._poll_events()
+        self.c._engine.cancel_session.assert_called_once_with(3)
+        self.c._session = 4
+        self.c._state = "finishing"
+        self.c._recorder = Mock()
+        drain()
+        self.c._poll_events()
+        self.c._engine.finish_session.assert_not_called()
+
+    def test_controller_sends_tail_before_engine_stop_on_immediate_release(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy unavailable")
+        from audio_recorder import AudioRecorder
+
+        sd = Mock()
+        sd.query_devices.return_value = {"default_samplerate": 16000}
+        c = self.c
+        c._state = "ready"
+        c._trigger_mode = "right_ctrl"
+        with patch.dict(sys.modules, sounddevice=sd), patch.object(app, "AudioRecorder", AudioRecorder), \
+             patch("audio_recorder.log"):
+            c._handle_trigger_press()
+            self.addCleanup(c._recorder.stop)
+            callback = sd.InputStream.call_args.kwargs["callback"]
+            pcm = np.linspace(-1, 1, 1281, dtype="<f4").reshape(-1, 1)
+            callback(pcm, len(pcm), None, None)
+            c._press_start -= 1
+            c._handle_trigger_release()
+            c._recorder._worker.join(2)
+            c._poll_events()
+            self.assertEqual(c._engine.method_calls, [
+                call.start_session("en", 4),
+                call.push_audio(pcm[:-1].tobytes(), 4),
+                call.push_audio(pcm[-1:].tobytes(), 4),
+                call.finish_session(4),
+            ])
 
     def test_bounded_restart_and_manual_override(self):
         self.c._engine_failed("error")
@@ -61,6 +113,16 @@ class RecoveryTests(unittest.TestCase):
         final = dict(type="final", sessionId=3, text="test")
         self.c._handle_engine_event(2, final)
         self.c._finish_recording()
+        self.c._finish_recording()
+        self.recorder.finish.assert_called_once()
+        self.c._handle_engine_event(2, final)
+        self.c._engine.finish_session.assert_not_called()
+        paste.assert_not_called()
+        drain = self.recorder.finish.call_args.args[0]
+        drain()
+        drain()
+        self.c._poll_events()
+        self.c._engine.finish_session.assert_called_once_with(3)
         self.c._handle_engine_event(1, final)
         self.c._handle_engine_event(2, dict(final, sessionId=2))
         paste.assert_not_called()
@@ -79,7 +141,6 @@ class RecoveryTests(unittest.TestCase):
 
 class WorkerSessionTests(unittest.TestCase):
     def test_stale_stop_and_audio_cannot_end_new_session(self):
-        import queue
         from engine_client import EngineClient, find_node_executable, missing_assets
         from paths import engine_worker_path
         if not find_node_executable() or missing_assets(engine_worker_path()):
