@@ -18,6 +18,11 @@ class RecoveryTests(unittest.TestCase):
         c._root, c._engine, c._recorder, c._hud = Mock(), Mock(), Mock(), Mock()
         c._update_ui = Mock()
         c._session, c._generation, c._retries = 3, 2, 0
+        c._destination = Mock()
+        c._current_detected_lang = "EN"
+        self.capture = patch.object(app.text_injector, "capture_destination", return_value=c._destination)
+        self.capture_mock = self.capture.start()
+        self.addCleanup(self.capture.stop)
         c._recording_toggled = True
         c._state = "recording"
         c._language_mode = "en"
@@ -82,6 +87,8 @@ class RecoveryTests(unittest.TestCase):
         with patch.dict(sys.modules, sounddevice=sd), patch.object(app, "AudioRecorder", AudioRecorder), \
              patch("audio_recorder.log"):
             c._handle_trigger_press()
+            self.capture_mock.assert_called_once_with()
+            self.assertIs(c._destination, self.capture_mock.return_value)
             self.addCleanup(c._recorder.stop)
             callback = sd.InputStream.call_args.kwargs["callback"]
             pcm = np.linspace(-1, 1, 1281, dtype="<f4").reshape(-1, 1)
@@ -128,7 +135,51 @@ class RecoveryTests(unittest.TestCase):
         paste.assert_not_called()
         self.c._handle_engine_event(2, final)
         self.c._handle_engine_event(2, final)
-        paste.assert_called_once_with("test")
+        paste.assert_called_once()
+        self.assertEqual(paste.call_args.args[:2], ("test", self.c._destination))
+        self.c._hud.show_done.assert_not_called()
+        self.assertEqual(self.c._state, "sending")
+        paste.call_args.args[2](None)
+        self.c._poll_events()
+        self.c._hud.show_done.assert_called_once()
+        self.assertEqual(self.c._state, "ready")
+
+    @patch.object(app.text_injector, "insert_text")
+    def test_failure_retains_transcript_and_offers_manual_copy(self, paste):
+        c = self.c
+        c._state, c._recorder = "finishing", None
+        c._handle_engine_event(2, dict(type="final", sessionId=3, text="می‌خواهم"))
+        paste.call_args.args[2]("Input blocked")
+        c._poll_events()
+        self.assertEqual(c._state, "ready")
+        self.assertEqual(c._last_transcript, "می‌خواهم")
+        c._hud.show_done.assert_not_called()
+        self.assertIn("Copy Last", c._hud.show_notice.call_args.args[0])
+        with patch.object(app.text_injector, "set_clipboard_text", return_value=False) as copy:
+            c._post("copy_last", None)
+            c._poll_events()
+            copy.assert_called_once_with("می‌خواهم", c._root.winfo_id())
+            self.assertIn("Copy failed", c._hud.show_notice.call_args.args[0])
+            c._root.clipboard_clear.assert_not_called()
+
+    @patch.object(app.text_injector, "insert_text")
+    def test_cancel_and_timeout_invalidate_pending_dispatch(self, paste):
+        for cancel in (False, True):
+            c = self.c
+            target = c._destination = Mock()
+            c._state, c._recorder = "finishing", None
+            c._handle_engine_event(2, dict(type="final", sessionId=3, text="test"))
+            if cancel:
+                c._cancel_recording()
+            else:
+                c._check_deadlines(c._deadline)
+                self.assertIn("Copy Last", c._last_stats)
+            target.cancelled.set.assert_called_once()
+            paste.call_args.args[2](None)
+            c._poll_events()
+            c._hud.show_done.assert_not_called()
+            self.assertEqual(c._state, "ready")
+            c._engine.stop.assert_not_called()
 
     @patch.object(app.text_injector, "insert_text")
     def test_cancel_or_suspend_discards_late_final(self, paste):

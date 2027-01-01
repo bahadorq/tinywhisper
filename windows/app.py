@@ -27,6 +27,7 @@ from paths import APP_NAME, SUPPORT_URL, config_file, load_config, log, log_file
 from settings_window import SettingsWindow
 
 HOLD_THRESHOLD_SEC = 0.35
+_ACTIVE_STATES = ("recording", "finishing", "sending")
 
 
 def _enable_dpi_awareness() -> None:
@@ -101,7 +102,7 @@ def _make_tray_icon(state: str):
         d.ellipse((20, 20, 44, 44), fill=(255, 255, 255, 255))
         return img
 
-    if state == "finishing":
+    if state in ("finishing", "sending"):
         d.ellipse((6, 6, 58, 58), fill=(245, 158, 11, 255))
         for cx in (20, 32, 44):
             d.ellipse((cx - 4, 28, cx + 4, 36), fill=(255, 255, 255, 255))
@@ -131,7 +132,8 @@ class TinyWhisperApp:
         self._cfg = load_config()
         self._language_mode: str = self._cfg["languageMode"]
         self._trigger_mode: str = self._cfg["triggerMode"]
-        self._state = "loading"  # loading | ready | recording | finishing | error
+        self._state = "loading"
+        self._destination: text_injector.Destination | None = None
         self._error_msg = ""
         self._current_detected_lang = "EN"
         self._last_transcript = ""
@@ -197,6 +199,8 @@ class TinyWhisperApp:
             return f"Listening ({self._active_badge()})…"
         if self._state == "finishing":
             return "Transcribing…"
+        if self._state == "sending":
+            return "Checking destination…"
         return f"Error: {self._error_msg}"
 
     def _on_tk_exception(self, exc_type, exc_value, exc_tb) -> None:
@@ -256,7 +260,7 @@ class TinyWhisperApp:
             pystray.MenuItem("Open TinyWhisper Window…", lambda *_: self._post("show_settings", None), default=True),
             pystray.MenuItem(lambda _item: self._status_text(), None, enabled=False),
             pystray.MenuItem("Cancel Dictation", lambda *_: self._post("cancel", None),
-                             enabled=lambda _: self._state in ("recording", "finishing")),
+                             enabled=lambda _: self._state in _ACTIVE_STATES),
             pystray.MenuItem("Copy Last Transcript", lambda *_: self._post("copy_last", None), enabled=lambda _item: bool(self._last_transcript)),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Language", pystray.Menu(*lang_items)),
@@ -294,7 +298,7 @@ class TinyWhisperApp:
         if self._state == "loading":
             self._hud.show_notice("Loading TinyASR models…", duration_ms=1200)
             return
-        if self._state in ("recording", "finishing"):
+        if self._state in _ACTIVE_STATES:
             return
         if self._state == "error":
             self._hud.show_notice(self._error_msg or "Engine error", is_error=True, duration_ms=2500)
@@ -308,6 +312,7 @@ class TinyWhisperApp:
         self._press_start = time.monotonic()
         self._session += 1
         sid, engine = self._session, self._engine
+        self._destination = text_injector.capture_destination()
         # Each recording gets its own queue, accumulator and bound worker.
         self._recorder = AudioRecorder(
             on_chunk=lambda data: engine.push_audio(data, sid),
@@ -316,6 +321,7 @@ class TinyWhisperApp:
         )
         engine.start_session(self._language_mode, sid)
         if not self._recorder.start():
+            self._clear_destination()
             engine.cancel_session(sid)
             self._press_start = None
             return
@@ -354,7 +360,13 @@ class TinyWhisperApp:
         self._recorder = None
         self._engine.finish_session(sid)
 
+    def _clear_destination(self) -> None:
+        if self._destination:
+            self._destination.cancelled.set()
+            self._destination = None
+
     def _cancel_recording(self) -> None:
+        self._clear_destination()
         self._recording_toggled = False
         self._suppress_next_release = False
         self._press_start = None
@@ -399,7 +411,9 @@ class TinyWhisperApp:
         # A suspended UI cannot safely resume a previous recording or paste.
         interrupted = now - self._last_poll > 3
         self._last_poll = now
-        if self._state in ("recording", "finishing") and (
+        if self._state == "sending" and (interrupted or now >= self._deadline):
+            self._input_completed(self._generation, self._session, "Check destination")
+        elif self._state in _ACTIVE_STATES and (
             interrupted or (self._state == "recording" and now - self._recorder.last_callback > 3)
         ):
             self._cancel_recording()
@@ -453,22 +467,37 @@ class TinyWhisperApp:
                 self._current_detected_lang = lang
             self._state = "ready" if self._engine.is_ready else "loading"
             if not text:
+                self._clear_destination()
                 self._hud.show_notice("No speech detected", duration_ms=1000)
                 self._update_ui()
                 return
             self._last_transcript = text
             self._last_stats = f"{lang} · {dur:.1f}s audio · {ms}ms"
-            pasted = text_injector.insert_text(text)
-            if pasted:
-                preview = (text[:44] + "…") if len(text) > 44 else text
-                self._hud.show_done(preview, lang, duration_ms=950)
-            else:
-                self._hud.show_notice("Paste failed — see log", is_error=True, duration_ms=2200)
+            self._state = "sending"
+            self._deadline = time.monotonic() + 2
+            sid = self._session
+            text_injector.insert_text(
+                text, self._destination,
+                lambda error: self._post("input_completed", (generation, sid, error)),
+            )
             self._update_ui()
         elif kind == "error":
             self._engine_failed(str(ev.get("message", "Engine error")))
         elif kind == "exit":
             self._engine_failed(f"Engine stopped ({ev.get('status', -1)}).")
+
+    def _input_completed(self, generation: int, sid: int, error: str | None) -> None:
+        if generation != self._generation or sid != self._session or self._state != "sending":
+            return
+        self._clear_destination()
+        self._deadline = 0
+        self._state = "ready" if self._engine.is_ready else "loading"
+        if error:
+            self._last_stats = f"{error} · Use Copy Last"
+            self._hud.show_notice(self._last_stats, is_error=True, duration_ms=3500)
+        else:
+            self._hud.show_done("Input sent · Check text", self._current_detected_lang, duration_ms=1200)
+        self._update_ui()
 
     def _poll_events(self) -> None:
         self._check_deadlines(time.monotonic())
@@ -487,8 +516,10 @@ class TinyWhisperApp:
             elif kind == "key_release":
                 self._handle_trigger_release()
             elif kind == "cancel":
-                if self._state in ("recording", "finishing"):
+                if self._state in _ACTIVE_STATES:
                     self._cancel_recording()
+            elif kind == "input_completed":
+                self._input_completed(*payload)
             elif kind == "audio_drained":
                 self._audio_drained(payload)
             elif kind == "audio_error":
@@ -510,7 +541,7 @@ class TinyWhisperApp:
             elif kind == "set_trigger":
                 mode = str(payload)
                 if mode in ("right_ctrl", "right_alt", "alt_space", "f5"):
-                    if self._state in ("recording", "finishing"):
+                    if self._state in _ACTIVE_STATES:
                         self._cancel_recording()
                     self._trigger_mode = mode
                     self._cfg["triggerMode"] = mode
@@ -529,19 +560,17 @@ class TinyWhisperApp:
                     except Exception:
                         webbrowser.open("ms-settings:privacy-microphone")
             elif kind == "reload_keys":
-                if self._state in ("recording", "finishing"):
+                if self._state in _ACTIVE_STATES:
                     self._cancel_recording()
                 self._keys.start()
                 self._hud.show_notice("Hotkey listener reloaded" if self._keys.active else "Hotkey hook failed", is_error=not self._keys.active, duration_ms=1300)
                 self._update_ui()
             elif kind == "copy_last":
                 if self._last_transcript:
-                    if text_injector.set_clipboard_text(self._last_transcript):
+                    if text_injector.set_clipboard_text(self._last_transcript, self._root.winfo_id()):
                         self._hud.show_notice("Copied last transcript", duration_ms=1000)
                     else:
-                        self._root.clipboard_clear()
-                        self._root.clipboard_append(self._last_transcript)
-                        self._hud.show_notice("Copied last transcript", duration_ms=1000)
+                        self._hud.show_notice("Copy failed · Try Copy Last again", is_error=True, duration_ms=3000)
             elif kind == "restart_engine":
                 self._cancel_recording()
                 self._retries = 0
@@ -564,6 +593,10 @@ class TinyWhisperApp:
 
     def run(self) -> None:
         log("TinyWhisper Windows starting", tag="app")
+        try:
+            text_injector.prepare_automation()
+        except Exception:
+            log("Field inspection unavailable. Use Copy Last.", tag="inject")
         first_run = not config_file().is_file()
         try:
             self._build_tray()
@@ -587,6 +620,7 @@ class TinyWhisperApp:
             self.shutdown()
 
     def shutdown(self) -> None:
+        self._clear_destination()
         self._generation += 1
         try:
             if self._recorder:
@@ -668,6 +702,7 @@ def _run_self_test() -> int:
 
     log("running --self-test", tag="selftest")
     _make_tray_icon("ready")
+    text_injector.check_api()
     worker = engine_worker_path()
     assert worker.is_file(), f"worker.mjs missing at {worker}"
     missing = missing_assets(worker)

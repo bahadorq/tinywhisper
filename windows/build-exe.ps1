@@ -59,6 +59,9 @@ try {
         --icon "$IconPath" `
         --collect-all "sounddevice" `
         --collect-all "_sounddevice_data" `
+        --hidden-import "comtypes.gen" `
+        --hidden-import "comtypes.automation" `
+        --hidden-import "comtypes.typeinfo" `
         --hidden-import "pystray._win32" `
         --hidden-import "PIL._tkinter_finder" `
         "app.py"
