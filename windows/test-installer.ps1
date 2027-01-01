@@ -17,10 +17,12 @@ function Invoke-Checked($file, $arguments) {
     if ($p.ExitCode -ne 0) { throw "$file failed with $($p.ExitCode)" }
 }
 function Install-Candidate($file, $extra = "") {
+    Write-Host "Testing $file $extra"
     Invoke-Checked $file "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`" $extra"
 }
 function Assert-Startup($enabled) {
     $value = Read-Startup
+    Write-Host "Expected startup enabled=$enabled, actual command [$value]"
     if ($enabled) {
         if ($value -ne ('"' + $dir + '\TinyWhisper.exe"')) { throw "Unexpected startup command $value" }
     } elseif ($null -ne $value) { throw "Unexpected startup entry $value" }

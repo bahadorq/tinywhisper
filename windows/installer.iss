@@ -48,7 +48,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &Desktop shortcut"; GroupDescription: "Additional options:"
-Name: "startup"; Description: "Start {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional options:"; Flags: unchecked
+Name: "startup"; Description: "Start {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional options:"; Flags: unchecked; Check: not StartupWasEnabled
+Name: "keepstartup"; Description: "Keep starting {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional options:"; Check: StartupWasEnabled
 
 [InstallDelete]
 ; Remove obsolete binaries from private betas on upgrade.
@@ -71,15 +72,23 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 
 [Registry]
 ; Optional autostart (matches windows/startup.py). Always cleaned up on uninstall.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: startup
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#MyAppName}"; Flags: dontcreatekey deletevalue uninsdeletevalue; Tasks: not startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: startup or keepstartup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#MyAppName}"; Flags: dontcreatekey deletevalue uninsdeletevalue; Tasks: not (startup or keepstartup)
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--show"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-procedure InitializeWizard;
+var
+  PriorStartup: Boolean;
+
+function InitializeSetup: Boolean;
 begin
-  if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'TinyWhisper') then
-    WizardSelectTasks('startup');
+  PriorStartup := RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'TinyWhisper');
+  Result := True;
+end;
+
+function StartupWasEnabled: Boolean;
+begin
+  Result := PriorStartup;
 end;
