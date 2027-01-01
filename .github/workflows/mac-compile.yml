@@ -1,0 +1,21 @@
+name: Compile macOS
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [windows-installer, main]
+    tags: ['windows-v*']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  mac-compile:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" src/*.swift -o "$RUNNER_TEMP/TinyWhisper"
