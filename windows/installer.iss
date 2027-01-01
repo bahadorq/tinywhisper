@@ -3,7 +3,7 @@
 ; with zero prerequisites (bundles TinyWhisper.exe, portable node.exe, and offline EN/FA models).
 
 #define MyAppName "TinyWhisper"
-#define MyAppVersion "1.0.1-beta.3"
+#define MyAppVersion "1.0.1-beta.4"
 #define MyAppPublisher "TinyWhisper"
 #define MyAppURL "https://bahadorq.github.io/tinywhisper/"
 #define MyAppExeName "TinyWhisper.exe"
@@ -27,6 +27,7 @@ DisableWelcomePage=no
 DisableDirPage=no
 DisableProgramGroupPage=yes
 DisableReadyPage=no
+UsePreviousTasks=no
 WizardStyle=modern
 SetupIconFile=assets\tinywhisper.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -37,7 +38,8 @@ OutputDir=..\build
 OutputBaseFilename=TinyWhisper-Setup
 Compression=lzma2/normal
 SolidCompression=no
-VersionInfoVersion=1.0.1.3
+VersionInfoVersion=1.0.1.4
+VersionInfoProductTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} Setup
 
@@ -46,7 +48,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &Desktop shortcut"; GroupDescription: "Additional options:"
-Name: "startup"; Description: "Start {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional options:"
+Name: "startup"; Description: "Start {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional options:"; Flags: unchecked
+
+[InstallDelete]
+; Remove obsolete binaries from private betas on upgrade.
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudio.dylib"
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudio32bit.dll"
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudio32bit-asio.dll"
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudio64bit-asio.dll"
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudioarm64.dll"
+Type: files; Name: "{app}\_internal\_sounddevice_data\portaudio-binaries\libportaudioarm64-asio.dll"
 
 [Files]
 ; Pre-compressed gzipped models: store as-is for fast build & instant extraction
@@ -61,7 +72,14 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 [Registry]
 ; Optional autostart (matches windows/startup.py). Always cleaned up on uninstall.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: startup
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#MyAppName}"; Flags: dontcreatekey uninsdeletevalue; Tasks: not startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#MyAppName}"; Flags: dontcreatekey deletevalue uninsdeletevalue; Tasks: not startup
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--show"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure InitializeWizard;
+begin
+  if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'TinyWhisper') then
+    WizardSelectTasks('startup');
+end;

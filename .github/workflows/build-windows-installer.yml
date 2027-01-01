@@ -1,108 +1,83 @@
 name: Build Windows Installer
-
 on:
   workflow_dispatch:
+  pull_request:
   push:
-    branches:
-      - windows-installer
+    branches: [windows-installer, main]
+    tags: ['windows-v*']
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
-  build-windows-setup:
-    runs-on: windows-latest
+  mac-compile:
+    runs-on: macos-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22 LTS
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "22"
+          persist-credentials: false
+      - run: swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" src/*.swift -o "$RUNNER_TEMP/TinyWhisper"
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+  build-windows-setup:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-
-      - name: Install Python dependencies
-        shell: pwsh
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
+      - name: Create isolated build environment
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r windows/requirements.txt pyinstaller
-
-      - name: Download TinyASR offline models (~72 MB)
-        shell: pwsh
+          python -m venv windows\.venv
+          if ($LASTEXITCODE) { throw "venv failed" }
+          windows\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r windows/build-requirements.txt
+      - name: Verify models and reject corrupt inputs
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\download-models.ps1
-
-      - name: Run Windows unit, Tk UI & engine tests
-        shell: pwsh
+          .\scripts\download-models.ps1
+          node --test scripts/test-models.mjs
+      - name: Require all Windows tests
         run: |
-          python -m compileall -q windows
-          if ($LASTEXITCODE -ne 0) { throw "Python compilation failed" }
-          python -m unittest discover -s windows/tests -v
-
-      - name: Ensure Inno Setup 6 is available
-        shell: pwsh
+          windows\.venv\Scripts\python.exe -m compileall -q windows -x '[\\/]\.venv[\\/]'
+          if ($LASTEXITCODE) { throw "Compilation failed" }
+          windows\.venv\Scripts\python.exe -c "import unittest as u; suite=u.defaultTestLoader.discover('windows/tests'); result=u.TextTestRunner(verbosity=2).run(suite); raise SystemExit(int(not result.wasSuccessful() or bool(result.skipped) or result.testsRun < 50))"
+      - name: Build locked Windows candidate
+        run: .\windows\build-installer.ps1
+      - name: Retrieve original beta.1 for private upgrade check
+        if: github.ref == 'refs/heads/windows-installer' || startsWith(github.ref, 'refs/tags/windows-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and -not (Get-Command ISCC.exe -ErrorAction SilentlyContinue)) {
-            choco install innosetup --no-progress -y
-          }
-
-      - name: Build TinyWhisper.exe & TinyWhisper-Setup.exe (Inno Setup)
-        shell: pwsh
+          gh run download 53152753070 -n TinyWhisper-Setup-Windows -D baseline
+          if ($LASTEXITCODE) { throw "Refresh the pinned upgrade fixture before qualifying this candidate" }
+          "UPGRADE_FROM=baseline\TinyWhisper-Setup.exe" >> $env:GITHUB_ENV
+      - name: Validate payload, restart, upgrade, startup and removal
+        run: .\windows\test-installer.ps1 -Baseline "$env:UPGRADE_FROM"
+      - name: Record tested bytes and signing status
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows\build-installer.ps1
-
-      - name: Smoke-test frozen TinyWhisper.exe
-        shell: pwsh
-        run: |
-          $p = Start-Process -FilePath "windows\dist\TinyWhisper\TinyWhisper.exe" -ArgumentList "--self-test" -Wait -PassThru
-          $logPath = Join-Path $env:LOCALAPPDATA "TinyWhisper\TinyWhisper.log"
-          if (Test-Path $logPath) { Get-Content $logPath -Tail 30 }
-          if ($p.ExitCode -ne 0) {
-            throw "Frozen TinyWhisper.exe --self-test failed with exit code $($p.ExitCode)"
-          }
-
-      - name: Smoke-test silent install & uninstall of TinyWhisper-Setup.exe
-        shell: pwsh
-        run: |
-          $testDir = Join-Path $env:RUNNER_TEMP "TinyWhisper-InstallTest"
-          $inst = Start-Process -FilePath "build\TinyWhisper-Setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$testDir" -Wait -PassThru
-          if ($inst.ExitCode -ne 0) { throw "Installer exited with code $($inst.ExitCode)" }
-
-          $expected = @(
-            "TinyWhisper.exe",
-            "node.exe",
-            "tinywhisper.ico",
-            "unins000.exe",
-            "engine\worker.mjs",
-            "engine\assets\tinyasr-relaxed.wasm",
-            "engine\assets\silero_vad.onnx.gz",
-            "engine\assets\tinylid.bin.gz",
-            "engine\assets\en-ru-uk.tzf.gz",
-            "engine\assets\fa.tzf.gz"
-          )
-          foreach ($rel in $expected) {
-            $full = Join-Path $testDir $rel
-            if (-not (Test-Path $full)) { throw "Installed file missing: $full" }
-          }
-
-          $installedRun = Start-Process -FilePath (Join-Path $testDir "TinyWhisper.exe") -ArgumentList "--self-test" -Wait -PassThru
-          if ($installedRun.ExitCode -ne 0) {
-            $logPath = Join-Path $env:LOCALAPPDATA "TinyWhisper\TinyWhisper.log"
-            if (Test-Path $logPath) { Get-Content $logPath -Tail 30 }
-            throw "Installed TinyWhisper.exe --self-test failed with exit code $($installedRun.ExitCode)"
-          }
-
-          $uninst = Start-Process -FilePath (Join-Path $testDir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          if ($uninst.ExitCode -ne 0) { throw "Uninstaller exited with code $($uninst.ExitCode)" }
-          Get-FileHash "build\TinyWhisper-Setup.exe" -Algorithm SHA256 | Format-List
-          Write-Host "Install, frozen self-test, and uninstall smoke tests PASSED!" -ForegroundColor Green
-
-      - name: Upload TinyWhisper-Setup.exe artifact
-        uses: actions/upload-artifact@v4
+          $file = Get-Item build\TinyWhisper-Setup.exe
+          $hash = (Get-FileHash $file.FullName).Hash.ToLowerInvariant()
+          $status = (Get-AuthenticodeSignature $file.FullName).Status.ToString()
+          $version = $file.VersionInfo.ProductVersion
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "windows-v$version") { throw "Wrong release tag" }
+          "$hash  $($file.Name)" | Set-Content build\TinyWhisper-Setup.exe.sha256 -Encoding ascii
+          Write-Host "SHA256 $hash"
+          @{version=$version; commit=$env:GITHUB_SHA; run=$env:GITHUB_RUN_ID; sha256=$hash; signature=$status; node=(node -v); python=(windows\.venv\Scripts\python.exe --version); inno='6.7.1'; baseline=$env:UPGRADE_FROM} | ConvertTo-Json | Set-Content build\candidate.json
+          Copy-Item windows\dist\TinyWhisper\licenses\inventory.json build\inventory.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
           name: TinyWhisper-Setup-Windows
-          path: build/TinyWhisper-Setup.exe
+          path: |
+            build/TinyWhisper-Setup.exe
+            build/TinyWhisper-Setup.exe.sha256
+            build/candidate.json
+            build/inventory.json
           if-no-files-found: error
           retention-days: 30

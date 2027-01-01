@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds a clean, pre-bundled Windows zip ready to send to a non-technical user.
+# Builds a clean, pre-bundled Windows zip for developer testing.
 # Output: build/TinyWhisper-Windows.zip (gitignored)
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,22 +10,19 @@ PKG_NAME="TinyWhisper-Windows"
 STAGE_DIR="$STAGE_ROOT/$PKG_NAME"
 OUT_ZIP="$PROJECT_DIR/build/${PKG_NAME}.zip"
 
-for asset in tinyasr-relaxed.wasm silero_vad.onnx.gz tinylid.bin.gz en-ru-uk.tzf.gz fa.tzf.gz; do
-  if [[ ! -f "$PROJECT_DIR/engine/assets/$asset" ]]; then
-    echo "Missing engine/assets/$asset — run scripts/download-models.sh first." >&2
-    exit 1
-  fi
-done
+node "$PROJECT_DIR/scripts/models.mjs" verify
 
 rm -rf "$STAGE_ROOT" "$OUT_ZIP"
 mkdir -p "$STAGE_DIR/engine/assets" "$STAGE_DIR/windows" "$STAGE_DIR/scripts"
 
 # Pre-bundled engine + models (~72 MB) so recipient needs ZERO GitHub downloads
 cp "$PROJECT_DIR/engine/worker.mjs" "$STAGE_DIR/engine/"
-cp "$PROJECT_DIR/engine/assets/"*.wasm "$PROJECT_DIR/engine/assets/"*.gz "$STAGE_DIR/engine/assets/"
+node "$PROJECT_DIR/scripts/models.mjs" stage "$STAGE_DIR/engine/assets"
 
 # Fallback model downloader (in case an asset is ever removed)
-cp "$PROJECT_DIR/scripts/download-models.ps1" "$STAGE_DIR/scripts/"
+cp "$PROJECT_DIR/scripts/"{download-models.ps1,models.json,models.mjs} "$STAGE_DIR/scripts/"
+cp "$PROJECT_DIR/"{LICENSE,NOTICE} "$PROJECT_DIR/windows/THIRD_PARTY.md" "$STAGE_DIR/"
+cp -R "$PROJECT_DIR/windows/licenses" "$STAGE_DIR/"
 
 # Windows client files (exclude venv, pycache, tests, dev build script)
 cp "$PROJECT_DIR/windows/"*.py \

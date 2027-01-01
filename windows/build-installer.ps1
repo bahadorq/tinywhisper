@@ -32,11 +32,14 @@ if (-not $IsccExe) {
 
 Write-Host ""
 Write-Host "Compiling Windows installer with Inno Setup ($IsccExe)..." -ForegroundColor Cyan
-& $IsccExe $IssFile
+& $IsccExe $IssFile | Tee-Object -Variable lines | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC.exe failed with exit code $LASTEXITCODE"
 }
 
+if (-not ($lines -match 'Compiler engine version: Inno Setup 6[.]7[.]1$')) {
+    throw "Use Inno Setup 6.7.1 for release builds"
+}
 if (-not (Test-Path $OutExe)) {
     throw "Expected installer not found at $OutExe"
 }

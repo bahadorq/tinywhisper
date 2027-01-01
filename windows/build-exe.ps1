@@ -28,22 +28,22 @@ if (-not $NodeExe) {
 }
 
 $nodeVer = (& $NodeExe -v).Trim()
-if ($nodeVer -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 20) {
-    throw "Node.js 20+ is required for tinyasr-relaxed.wasm (found $nodeVer at $NodeExe)"
+if ($nodeVer -ne 'v22.24.0' -or (& $NodeExe -p "process.arch") -ne 'x64') {
+    throw "Use Node.js 22.24.0 x64 for release builds"
 }
+& $PythonExe -c "import sys,platform; assert sys.version_info[:3] == (3,12,10) and platform.machine() == 'AMD64'"
+if ($LASTEXITCODE -ne 0) { throw "Use Python 3.12.10 x64 for release builds" }
+& $NodeExe (Join-Path $ProjectDir "scripts\models.mjs") verify
+if ($LASTEXITCODE -ne 0) { throw "Offline models missing or corrupt" }
 
-foreach ($asset in @("tinyasr-relaxed.wasm", "silero_vad.onnx.gz", "tinylid.bin.gz", "en-ru-uk.tzf.gz", "fa.tzf.gz")) {
-    $p = Join-Path $ProjectDir "engine\assets\$asset"
-    if (-not (Test-Path $p)) {
-        throw "Missing $p - run scripts\download-models.ps1 first."
-    }
-}
-
-Write-Host "[1/4] Generating Windows icon..." -ForegroundColor Cyan
+Write-Host "[1/4] Installing locked dependencies..."
+& $PythonExe -m pip install --only-binary=:all: --require-hashes -r (Join-Path $WinDir "build-requirements.txt")
+if ($LASTEXITCODE -ne 0) { throw "Dependency install failed" }
+& $PythonExe -m pip check
+if ($LASTEXITCODE -ne 0) { throw "Dependency check failed" }
+Write-Host "[2/4] Generating Windows icon..."
 & $PythonExe (Join-Path $WinDir "make_icon.py") $IconPath
-
-Write-Host "[2/4] Ensuring PyInstaller is installed..." -ForegroundColor Cyan
-& $PythonExe -m pip install --quiet pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "Icon generation failed" }
 
 Write-Host "[3/4] Building TinyWhisper.exe with PyInstaller..." -ForegroundColor Cyan
 if (Test-Path $DistAppDir) { Remove-Item -Recurse -Force $DistAppDir }
@@ -80,8 +80,14 @@ $DistEngineDir = Join-Path $DistAppDir "engine"
 $DistAssetsDir = Join-Path $DistEngineDir "assets"
 New-Item -ItemType Directory -Force -Path $DistAssetsDir | Out-Null
 Copy-Item -Force (Join-Path $ProjectDir "engine\worker.mjs") $DistEngineDir
-Copy-Item -Force (Join-Path $ProjectDir "engine\assets\*.wasm") $DistAssetsDir
-Copy-Item -Force (Join-Path $ProjectDir "engine\assets\*.gz") $DistAssetsDir
+& $NodeExe (Join-Path $ProjectDir "scripts\models.mjs") stage $DistAssetsDir
+if ($LASTEXITCODE -ne 0) { throw "Model staging failed" }
 
-Write-Host ""
-Write-Host "Built self-contained app bundle at: $DistAppDir" -ForegroundColor Green
+$audio = Join-Path $DistAppDir "_internal\_sounddevice_data\portaudio-binaries"
+if (-not (Test-Path "$audio\libportaudio64bit.dll")) { throw "Missing x64 PortAudio" }
+Get-ChildItem $audio -File -Filter "libportaudio*" |
+    Where-Object Name -ne "libportaudio64bit.dll" | Remove-Item
+Copy-Item (Join-Path $WinDir "HOW-TO-USE.txt") $DistAppDir
+& $PythonExe (Join-Path $WinDir "collect_licenses.py") --dist $DistAppDir --node $NodeExe
+if ($LASTEXITCODE -ne 0) { throw "License collection failed" }
+Write-Host "Built self-contained app bundle at $DistAppDir"

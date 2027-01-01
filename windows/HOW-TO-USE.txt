@@ -1,42 +1,24 @@
-TinyWhisper for Windows — Quick Guide (Super Easy!)
-====================================================
+TinyWhisper for Windows | Private x64 test build
 
-HOW TO INSTALL (1 time only)
-1. First, UNZIP this entire folder somewhere easy (like your Desktop).
-   (Important: don't run it directly from inside the zip viewer!)
-2. Double-click:  Install-TinyWhisper.bat
-   - If Windows says "Windows protected your PC", click "More info" -> "Run anyway".
-   - If a black setup window asks to install Python or Node.js, wait 1-2 minutes.
-   - When it finishes, a "TinyWhisper" shortcut appears on your Desktop
-     and the TinyWhisper window opens automatically!
+1. Quit any older TinyWhisper using the tray icon beside the clock.
+2. Compare the installer SHA-256 with the checksum from your tester contact.
+   Run the verified setup wizard. Keep Windows security protections on.
+   If Windows blocks the installer, stop and report the warning.
+3. Start TinyWhisper from Start. Allow desktop microphone access.
+   Python, Node and the speech models are bundled. Login startup is optional.
+4. In a blank Notepad document, hold Right Ctrl, speak in English or Persian,
+   then release. A quick tap starts hands-free mode. Tap again to stop.
+5. If nothing appears, check the destination for partial text first. Use
+   Copy Last Transcript from the tray, then paste manually. This replaces
+   the clipboard. Automatic dictation leaves your clipboard alone.
+6. Expand the arrow beside the clock to find the waveform icon. Choose
+   a microphone or change the shortcut there. Closing Settings keeps
+   TinyWhisper running. Choose Quit to stop it.
 
-HOW TO USE
-1. Click inside ANY text box (Telegram, WhatsApp, Chrome, Word, Notepad).
-2. Press and HOLD the RIGHT CTRL key (bottom-right of your keyboard) and talk
-   in English OR Persian (Farsi) — it switches automatically!
-3. Release RIGHT CTRL -> your text appears automatically!
-   (Tip: a quick tap starts hands-free recording; tap again to stop.)
+Report your build, Windows version, device and steps to the person who
+provided the installer. Leave out private recordings and transcripts.
+To remove the app, quit it and use Settings > Apps > Installed apps.
+Preferences and logs may remain. For rollback, reinstall a previously
+verified version after removing this build.
 
-WHERE DID IT GO?
-When you close the TinyWhisper window, it keeps running quietly near the clock
-(bottom-right of your screen — click the small ^ arrow if hidden).
-Click the waveform icon to change settings or quit. You can also open
-TinyWhisper again from its Desktop shortcut or the installer's Start menu entry.
-
-IF SOMETHING GOES WRONG
-- No microphone sound? Open Windows Settings -> Privacy & security -> Microphone
-  and turn ON "Let desktop apps access your microphone".
-- Setup showed an error? Take a screenshot of the black window and send it over!
-
-------------------------------------------------------------------------
-راهنمای خیلی ساده (فارسی)
-------------------------------------------------------------------------
-۱. اول کل این پوشه را از حالت فشرده (Zip) خارج کنید (مثلاً روی Desktop).
-۲. روی فایل  Install-TinyWhisper.bat  دوبار کلیک کنید.
-   - اگر ویندوز پیام آبی داد، روی «More info» و بعد «Run anyway» بزنید.
-   - اگر نیاز به نصب برنامه کمکی باشد خودکار نصب می‌شود (۱ تا ۲ دقیقه صبر کنید).
-   - در آخر، میانبر TinyWhisper روی Desktop ساخته می‌شود و پنجره برنامه باز می‌شود.
-۳. برای تایپ صوتی:
-   - داخل هر برنامه‌ای که می‌خواهید بنویسید کلیک کنید.
-   - کلید Ctrl سمت راست کیبورد را نگه دارید و فارسی یا انگلیسی صحبت کنید.
-   - کلید را رها کنید تا متن خودکار تایپ شود! (یک ضربه کوتاه هم حالت بدون نگه‌داشتن است.)
+Developer ZIP users should follow windows/README.md for source setup.

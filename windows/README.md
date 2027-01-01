@@ -1,49 +1,26 @@
 # TinyWhisper for Windows
 
-A native-feeling, 100% offline Windows 10/11 system tray dictation app that reuses the exact same **`engine/worker.mjs`** TinyASR WebAssembly + `tinylid` engine as macOS — with automatic **English / Persian (Farsi)** detection, Persian **ZWNJ (نیم‌فاصله)** preservation, hybrid tap-or-hold shortcuts, a non-activating floating pill HUD, and direct Unicode input in supported fields.
+## Private test installer
 
-No Visual Studio, Rust, or Electron build tools required.
+Use the tested x64 **TinyWhisper-Setup.exe** and its matching checksum. The installer includes the speech models, Node.js and Python runtime. No developer tools are needed. Windows 10 and 11 are test targets. Record the actual Windows version tested.
 
----
+1. In PowerShell, run `Get-FileHash .\TinyWhisper-Setup.exe -Algorithm SHA256`. Compare the entire hash with the one supplied through a trusted channel. A matching hash alone does not establish publisher identity.
+2. Quit TinyWhisper in the tray. Run the verified installer. If Windows blocks it, stop and report the warning. Leave protections enabled.
+3. Use Start or the tray icon beside the clock. Login startup is off on clean installs. Upgrades use the current startup preference.
+4. Follow [the test guide](HOW-TO-USE.txt). Report failures privately to the tester contact without recording private content.
 
-## Prerequisites
+See [release preparation](RELEASE.md) for candidate builds, validation and rollback.
 
-- **Windows 10 or Windows 11** (64-bit)
-- **Node.js 20+**: `winget install OpenJS.NodeJS.LTS`
-- **Python 3.10+**: `winget install Python.Python.3.12` (with **Tcl/Tk / tkinter** enabled — included by default in the standard Windows installer)
+## Developer setup only
 
----
-
-## Quick Start
-
-### Easiest (for non-technical users)
-Build a pre-bundled zip on macOS/Linux (`./scripts/package-windows.sh` → `build/TinyWhisper-Windows.zip`, ~72 MB, all models included), send the zip, unzip it, and double-click **`Install-TinyWhisper.bat`**. Setup auto-installs Node.js/Python via `winget` if missing, installs dependencies, creates a **TinyWhisper** Desktop shortcut, and opens the app.
-
-### From a git clone (PowerShell)
+For a source checkout or developer ZIP use Windows x64, Python 3.12 x64 with Tk and Node.js 22.24.0 x64. The ZIP is a source snapshot. Build installers from a clean checkout.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\setup.ps1
-.\windows\TinyWhisper.bat
+.\windows\setup.ps1 -NoAutoInstall -NoLaunch
+.\windows\run.ps1 -Debug
 ```
 
-`setup.ps1`:
-1. Verifies Node.js 20+ and Python 3.10+.
-2. Creates an isolated virtual environment at `windows\.venv` and installs `sounddevice`, `numpy`, `pystray`, `Pillow`, and `comtypes`.
-3. Runs `scripts\download-models.ps1` to download the TinyASR WASM engine and quantized EN/FA/VAD/`tinylid` models (~72 MB) into `engine\assets\`.
-
-To watch console logs while testing:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\run.ps1 -Debug
-```
-
-*(Optional)* To package a standalone `windows\dist\TinyWhisper\TinyWhisper.exe`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\build-exe.ps1
-```
-
----
+Setup creates an isolated environment, installs hash-locked wheels, and verifies cached or freshly downloaded speech assets. If a checksum fails, investigate and move the affected file aside before retrying.
 
 ## Controls & Shortcuts
 

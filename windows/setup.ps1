@@ -76,7 +76,7 @@ function Find-WorkingPython {
             if ($LASTEXITCODE -ne 0 -or -not $out) { continue }
             $ver = $out.Trim()
             $parts = $ver.Split('.')
-            if ($parts.Count -ge 2 -and [int]$parts[0] -eq 3 -and [int]$parts[1] -ge 10) {
+            if ($parts.Count -ge 2 -and [int]$parts[0] -eq 3 -and [int]$parts[1] -eq 12) {
                 return @{ Exe = $exePath; Args = $a.Args; Version = $ver }
             }
         } catch {}
@@ -106,20 +106,6 @@ function Install-WithWinget {
         & winget install -e --id $PackageId --accept-package-agreements --accept-source-agreements --silent
     }
     Refresh-Path
-    return $true
-}
-
-function Has-AllAssets {
-    $required = @(
-        "tinyasr-relaxed.wasm",
-        "silero_vad.onnx.gz",
-        "tinylid.bin.gz",
-        "en-ru-uk.tzf.gz",
-        "fa.tzf.gz"
-    )
-    foreach ($f in $required) {
-        if (-not (Test-Path (Join-Path $AssetsDir $f))) { return $false }
-    }
     return $true
 }
 
@@ -162,7 +148,7 @@ if (-not $node) {
 }
 Write-Host "[OK] Node.js $($node.Version)" -ForegroundColor Green
 
-# Step 2: Python 3.10+
+# Step 2: Python 3.12 x64
 Write-Host "Step 2 of 4: Checking Python..." -ForegroundColor White
 $py = Find-WorkingPython
 if (-not $py -and -not $NoAutoInstall) {
@@ -170,7 +156,7 @@ if (-not $py -and -not $NoAutoInstall) {
     if ($ok) { $py = Find-WorkingPython }
 }
 if (-not $py) {
-    Write-Host "[ERROR] Python 3.10+ is needed to run TinyWhisper." -ForegroundColor Red
+    Write-Host "[ERROR] Python 3.12 x64 is needed to run TinyWhisper." -ForegroundColor Red
     Write-Host "Please install Python 3.12 from https://www.python.org/downloads/windows/"
     Write-Host "(Check the box 'Add python.exe to PATH' during install) and run this setup again."
     exit 1
@@ -184,8 +170,7 @@ $VenvPyw = Join-Path $VenvDir "Scripts\pythonw.exe"
 if (-not (Test-Path $VenvPy)) {
     & $py.Exe @($py.Args) -m venv $VenvDir
 }
-& $VenvPy -m pip install --upgrade pip --quiet
-& $VenvPy -m pip install --no-warn-script-location --default-timeout=60 --retries 3 -r $ReqFile
+& $VenvPy -m pip install --require-hashes --only-binary=:all: --no-warn-script-location --default-timeout=60 --retries 3 -r $ReqFile
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] Could not install Python helper packages. Please check your internet connection." -ForegroundColor Red
     exit 1
@@ -194,12 +179,7 @@ Write-Host "[OK] Helper packages installed" -ForegroundColor Green
 
 # Step 4: Speech models (instant if pre-bundled!)
 Write-Host "Step 4 of 4: Checking offline speech models..." -ForegroundColor White
-if (Has-AllAssets) {
-    Write-Host "[OK] Offline English & Persian models are already included!" -ForegroundColor Green
-} else {
-    Write-Host "  Downloading offline speech models (~72 MB, one time only)..." -ForegroundColor Cyan
-    & $DlScript
-}
+& $DlScript -NodeExe $node.Path
 
 if (-not $NoShortcut) {
     Create-DesktopShortcut
